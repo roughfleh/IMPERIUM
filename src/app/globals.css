@@ -189,3 +189,6 @@ dl, dd { margin: 0; }
 @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0.35; } }
 @keyframes banner { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; } .banner { animation: none; } }
+
+.journal h4.sub { margin: 10px 0 3px; font-weight: 400; color: var(--brass); font-size: inherit; letter-spacing: 1px; text-transform: uppercase; border-top: 1px solid #2a2238; padding-top: 7px; }
+.journal .list { overflow-y: auto; max-height: 100%; }

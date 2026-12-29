@@ -52,16 +52,17 @@ export function derive(s: GameState): Derived {
   const w = (s.equip.weapon && ITEM[s.equip.weapon]?.weapon) || { dmg: 3, range: 1, stat: "might" as StatId, acc: 0, mind: 0 };
   return {
     stats: st,
-    maxHp: Math.round(40 + st.endurance * 4 + (s.level - 1) * 8 + hp),
+    // сила тоже добавляет здоровья: бойцу ближнего боя приходится идти под огнём
+    maxHp: Math.round(42 + st.endurance * 5 + st.might + (s.level - 1) * 8 + hp),
     maxEn: Math.round(12 + st.will * 2 + (s.level - 1) * 2 + en),
-    ap: 6 + (st.agility >= 12 ? 1 : 0) + (st.agility >= 20 ? 1 : 0),
-    dmg: w.dmg + st[w.stat] * (w.range > 1 ? 0.72 : 0.95) + s.tune * 1.5,
+    ap: 6 + (st.agility >= 16 ? 1 : 0),
+    dmg: w.dmg + st[w.stat] * (w.range > 2 ? 0.6 : 1.05) + s.tune * 1.5,
     mind: 4 + st.intellect * 0.6 + st.will * 0.6 + (w.mind ?? 0) + s.tune,
     range: w.range,
-    def: armor + st.endurance * 0.25,
-    acc: 80 + st.agility * 1.2 + (w.acc ?? 0),
-    eva: 3 + st.agility * 1.1,
-    crit: 4 + st.agility * 0.7,
+    def: armor + st.endurance * 0.45,
+    acc: 83 + st.agility * 1.0 + (w.acc ?? 0),
+    eva: 3 + st.agility * 0.8,
+    crit: 4 + st.agility * 0.6,
   };
 }
 
@@ -69,7 +70,7 @@ export const soak = (def: number) => def / (def + 24);
 
 export function foeAt(f: Foe, level: number) {
   const l = level - 1;
-  return { hp: Math.round(f.hp * (1 + l * 0.17)), dmg: f.dmg * (1 + l * 0.115), def: f.def + l * 0.7, acc: f.acc + l * 0.8, eva: f.eva + l * 0.4, xp: Math.round(f.xp * (1 + l * 0.2)), score: Math.round(f.score * (1 + l * 0.25)) };
+  return { hp: Math.round(f.hp * (1 + l * 0.16)), dmg: f.dmg * (1 + l * 0.1), def: f.def + l * 0.6, acc: f.acc + l * 0.8, eva: f.eva + l * 0.4, xp: Math.round(f.xp * (1 + l * 0.2)), score: Math.round(f.score * (1 + l * 0.25)) };
 }
 
 /** Внешность героя с учётом надетого. */

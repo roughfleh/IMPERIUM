@@ -58,7 +58,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, k: number) {
         if (w === "motes") for (let i = 0; i < 4; i++) { const t = (time * 0.25 + i / 4) % 1; ctx.fillStyle = `rgba(255,216,130,${(0.8 * (1 - t)).toFixed(2)})`; ctx.fillRect(Math.round(x - 10 + i * 6 + Math.sin(t * 6 + i) * 2), Math.round(y - 8 - t * 28), 1, 1); }
       }
       if (a.look) { const f = a.moving ? Math.floor(a.t * (a.kind === "hero" ? 9 : 6)) % 4 : Math.floor(a.t * 1.5) % 2 ? 4 : 0; shadow(ctx, x, y, 14); drawChar(ctx, a.look, a.dir, f, x, y); erase(() => gl.drawImage(sheet(a.look!), f * CW, a.dir * CH, CW, CH, Math.round(x) - 12, Math.round(y) - 34, CW, CH)); }
-      else if (a.sprite) { const q = spr(a.sprite), hop = a.moving ? Math.abs(Math.sin(a.t * 8)) * 2 : Math.floor(a.t * 2) % 2, flip = a.dir === 2 || (a.dir !== 1 && Math.floor(a.x / 40) % 2 === 0); shadow(ctx, x, y, Math.min(34, q.w - 8)); drawSpr(ctx, a.sprite, x, y - hop, flip); erase(() => drawSpr(gl, a.sprite!, x, y - hop, flip)); drawSpr(gl, a.sprite, x, y - hop, flip, true); }
+      else if (a.sprite) { const q = spr(a.sprite), hop = a.moving ? Math.abs(Math.sin(a.t * (a.chase ? 13 : 8))) * (a.chase ? 3 : 2) : Math.floor(a.t * 2) % 2, flip = a.moving ? a.dir === 2 || (a.dir !== 1 && Math.floor(a.x / 40) % 2 === 0) : Math.floor(a.t / 3.6 + a.x) % 2 === 0; shadow(ctx, x, y, Math.min(34, q.w - 8)); drawSpr(ctx, a.sprite, x, y - hop, flip); erase(() => drawSpr(gl, a.sprite!, x, y - hop, flip)); drawSpr(gl, a.sprite, x, y - hop, flip, true); }
     } });
   };
   g.actors.forEach(person); person(hero);
@@ -89,9 +89,10 @@ function overlay(ctx: CanvasRenderingContext2D, g: Game, k: number, cx: number, 
   const { vw, vh, hero, time, s } = g, F = 8 * k, bob = Math.round(Math.sin(time * 4) * 2);
   for (const a of g.actors) {
     const x = a.x - cx, y = a.y - cy; if (x < -30 || x > vw + 30 || y < -10 || y > vh + 50) continue;
-    const top = y - (a.sprite ? spr(a.sprite).h + 4 : 34), near = Math.hypot(a.x - hero.x, a.y - hero.y) < 90;
+    const top = y - (a.sprite ? spr(a.sprite).h + 4 : 34), near = Math.hypot(a.x - hero.x, a.y - hero.y) < (a.kind === "foe" ? 90 : 46);
     if (a.kind === "foe") { const sp = a.spawn!; if (near || a.chase) { const d = sp.level - s.level; text(ctx, `${sp.foes.length > 1 ? sp.foes.length + "× " : ""}ур. ${sp.level}`, x, top, d >= 3 ? "#ff6a52" : d >= 1 ? "#ffb14a" : "#c9c4b0", F); } if (a.sayT > 0) text(ctx, "!", x, top - F, "#ff6a52", 16); continue; }
-    if (a.sayT > 0) { bubble(ctx, a.say, x, top, F, vw); continue; }
+    // реплика видна только над тем, кто стоит: идущие мимо экран не загораживают
+    if (a.sayT > 0 && !a.moving) { bubble(ctx, a.say, x, top, F, vw); continue; }
     const sign = a.def ? g.questSign(a.def.id) : null;
     if (sign) { text(ctx, sign, x, top + bob, sign === "!" ? "#ffe08a" : "#7dffe0", 16); if (near) text(ctx, a.def!.name, x, top - 13 + bob, "#e6d3a7", F); }
     else if (near && a.guest) text(ctx, `${a.guest.name} · ${a.guest.level}`, x, top, "#9fc8ff", F); else if (near && a.def) text(ctx, a.def.name, x, top, "#e6d3a7", F);

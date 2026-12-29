@@ -31,7 +31,10 @@ function palette(k: Look): Record<number, Ramp> {
   const boot = k.outfit === "plate" ? metal : k.outfit === "ancient" ? ramp("#8c6a34") : ramp("#4a3328");
   const darker = (r: Ramp): Ramp => [mix(r[0], "#0c0814", 0.3), mix(r[1], "#0c0814", 0.32), mix(r[1], "#0c0814", 0.12)];
   return {
-    [R.Skin]: ramp(skin, 0.36), [R.SkinSh]: flat(mix(skin, "#1c1026", 0.46)), [R.Ear]: ramp(skin, 0.36), [R.Hand]: ramp(k.painter === "machine" ? "#8c7a52" : skin, 0.36),
+    // обсидианцы блестят: тёмная основа и холодный резкий блик
+    [R.Skin]: k.painter === "obsidian" ? [mix(skin, "#000000", 0.45), skin, mix(skin, "#cfd6ff", 0.6)] : ramp(skin, 0.36),
+    [R.SkinSh]: flat(mix(skin, "#1c1026", 0.46)), [R.Ear]: ramp(k.painter === "mammoth" ? mix(skin, "#1c1026", 0.16) : skin, 0.36),
+    [R.Hand]: k.painter === "obsidian" ? [mix(skin, "#000000", 0.45), skin, mix(skin, "#cfd6ff", 0.6)] : ramp(k.painter === "machine" ? "#8c7a52" : k.painter === "synth" ? "#2b2b36" : skin, 0.36),
     [R.Hair]: ramp(hair, 0.42, 0.26), [R.Cloth]: cloth, [R.Arm]: cloth, [R.Shirt]: ramp("#a99a80"), [R.ShirtArm]: ramp("#a99a80"),
     [R.Leather]: ramp("#6b452b"), [R.Metal]: metal, [R.MetalArm]: metal, [R.Brass]: ["#7d5a22", "#cfa144", "#ffe08a"],
     [R.Pants]: pants, [R.PantsB]: darker(pants), [R.Boot]: boot, [R.BootB]: darker(boot), [R.Bone]: ["#8d7f66", "#d8cba6", "#fbf2cf"],
@@ -94,6 +97,8 @@ function torso(g: Grid, k: Look, dir: 0 | 1 | 3, f: number, oy: number) {
     const mx = X + (W >> 1) - 1, ax = mx + (f === 1 ? 2 : f === 3 ? -2 : 0);
     g.rect(mx, y + 1, 3, 3, arm); g.rect(ax, y + 3, 3, 5, arm); g.rect(ax, y + 7, 3, 2, R.Hand);
     if (o === "robe") g.rect(ax - 1, y + 5, 5, 2, arm);
+    if (k.painter === "fourarm") { const bx = mx + (f === 1 ? -1 : f === 3 ? 3 : 1) + 3; g.rect(bx, y + 4, 2, 6, R.Hand); }
+    if (k.painter === "atlant") { g.p(ax + 3, y + 4, R.Gem); g.p(ax + 3, y + 5, R.Gem); }
     if (o === "plate") g.rect(mx - 1, y, 5, 3, R.MetalArm);
     if (o === "ancient") g.rect(mx - 1, y, 5, 3, R.Brass);
     if (o === "uniform") g.rect(mx - 1, y, 5, 1, R.Brass);
@@ -125,6 +130,8 @@ function torso(g: Grid, k: Look, dir: 0 | 1 | 3, f: number, oy: number) {
     g.rect(ax, y + 1 + Math.max(0, d), 3, 7 + Math.min(0, d), arm); g.p(s ? ax + 2 : ax, y + 1, R.None);
     g.rect(ax, y + 7 + d, 3, 2, R.Hand);
     if (o === "robe") g.rect(ax - (s ? 0 : 1), y + 5 + d, 4, 2, arm);
+    if (k.painter === "fourarm") { const bx = s ? ax + 4 : ax - 3; g.rect(bx, y + 4 - d, 2, 6, R.Hand); g.p(s ? bx : bx + 1, y + 3 - d, R.Hand); }
+    if (k.painter === "atlant") { g.p(s ? ax + 3 : ax - 1, y + 4 + d, R.Gem); g.p(s ? ax + 3 : ax - 1, y + 5 + d, R.Gem); }
     if (o === "plate") g.rect(ax - (s ? 0 : 1), y, 4, 3, R.MetalArm);
     if (o === "ancient") g.rect(ax - (s ? 0 : 1), y, 4, 3, R.Brass);
     if (o === "uniform") g.rect(ax, y, 3, 1, R.Brass);
@@ -154,33 +161,59 @@ const HAIR: Record<string, { f: string[]; s: string[]; b: string[] }> = {
 };
 HAIR.knot = HAIR.short;
 
+/** У кого при face = 1 рисуется борода, а у кого отметины на щеках. */
+const BEARD = new Set(["human", "horned", "giant", "clay"]);
+const MARKED = new Set(["mammoth", "atlant", "dusk", "fourarm", "obsidian", "synth"]);
+
 function head(g: Grid, k: Look, dir: 0 | 1 | 3, oy: number) {
   const y = 6 + oy, side = dir === 1, back = dir === 3, P = k.painter;
   g.rect(10, y + 10, 4, 2, R.SkinSh);
   g.map(7, y, side ? HEAD_S : HEAD_F, R.Skin);
   if (P === "stone") { g.rect(7, y + 1, 10, 8, R.Skin); if (!side) g.rect(8, y + 9, 8, 1, R.Skin); }
+  if (P === "giant") g.rect(6, y + 2, 12, 7, R.Skin);
+  if (P === "synth") g.rect(10, y + 10, 4, 2, R.Dark);
+  if (P === "mammoth") {
+    if (side) { g.rect(11, y + 1, 6, 8, R.Ear); g.p(16, y + 1, R.None); g.p(16, y + 8, R.None); }
+    else { g.rect(3, y + 1, 4, 7, R.Ear); g.rect(17, y + 1, 4, 7, R.Ear); g.two(3, y + 1, R.None); g.two(3, y + 7, R.None); }
+  }
 
   if (!back) {
     if (side) {
-      if (P !== "machine") g.p(6, y + 6, R.Skin);
+      if (P !== "machine" && P !== "synth") g.p(6, y + 6, R.Skin);
       if (P === "grey") { g.rect(7, y + 5, 3, 2, R.Pupil); g.p(8, y + 5, R.White); }
       else if (P === "stone") { g.rect(7, y + 4, 4, 1, R.SkinSh); g.rect(8, y + 5, 2, 1, R.Amber); g.p(12, y + 7, R.SkinSh); g.p(13, y + 6, R.SkinSh); g.p(13, y + 5, R.SkinSh); g.p(11, y + 8, R.SkinSh); }
       else if (P === "machine") { g.rect(7, y + 4, 3, 3, R.Dark); g.rect(7, y + 4, 2, 3, R.Teal); g.rect(12, y + 4, 3, 3, R.Brass); g.p(8, y + 8, R.Dark); g.p(10, y + 8, R.Dark); }
-      else { g.rect(8, y + 4, 2, 1, R.SkinSh); g.rect(8, y + 5, 1, 2, R.Pupil); g.p(9, y + 5, R.White); g.p(9, y + 6, R.White); g.p(8, y + 8, R.SkinSh); g.p(13, y + 5, R.SkinSh); g.p(13, y + 6, R.SkinSh); }
-      if (k.face === 1 && P !== "stone" && P !== "machine" && P !== "grey") g.map(7, y + 7, [".####.....", "######....", ".#####....", "..###....."], R.Hair);
+      else if (P === "mammoth") { g.p(8, y + 4, R.Pupil); g.rect(5, y + 5, 3, 3, R.Skin); g.rect(4, y + 7, 2, 8, R.Skin); g.p(6, y + 14, R.Skin); g.rect(4, y + 10, 2, 1, R.SkinSh); g.rect(4, y + 13, 2, 1, R.SkinSh); for (const [x, j] of [[7, 8], [6, 9], [6, 10], [6, 11]]) g.p(x, y + j, R.Bone); }
+      else if (P === "giant") { g.rect(7, y + 3, 4, 1, R.SkinSh); g.p(8, y + 5, R.Pupil); g.rect(5, y + 5, 2, 3, R.Skin); g.p(6, y + 8, R.SkinSh); g.p(8, y + 9, R.SkinSh); g.p(9, y + 9, R.SkinSh); g.p(13, y + 5, R.SkinSh); g.p(13, y + 6, R.SkinSh); }
+      else if (P === "obsidian") { g.rect(8, y + 5, 2, 1, R.Amber); }
+      else if (P === "fourarm") { g.rect(8, y + 4, 2, 1, R.SkinSh); g.rect(8, y + 5, 2, 1, R.White); g.p(8, y + 8, R.SkinSh); }
+      else if (P === "synth") { g.rect(7, y + 4, 5, 3, R.Dark); g.p(8, y + 5, R.Amber); g.p(13, y + 7, R.Amber); g.p(13, y + 8, R.Amber); }
+      else { g.rect(8, y + 4, 2, 1, R.SkinSh); g.rect(8, y + 5, 1, 2, R.Pupil); g.p(9, y + 5, R.White); g.p(9, y + 6, R.White); g.p(8, y + 8, R.SkinSh); g.p(13, y + 5, R.SkinSh); g.p(13, y + 6, R.SkinSh); if (P === "clay") { g.p(8, y + 5, R.Bone); g.p(8, y + 6, R.Bone); for (const [x, j] of [[11, 2], [12, 3], [12, 4], [10, 8], [11, 9]]) g.p(x, y + j, R.SkinSh); } }
+      if (k.face === 1 && MARKED.has(P)) { g.p(11, y + 6, R.SkinSh); g.p(11, y + 7, R.SkinSh); g.p(12, y + 6, R.SkinSh); }
+      if (k.face === 1 && BEARD.has(P)) g.map(7, y + 7, [".####.....", "######....", ".#####....", "..###....."], R.Hair);
       if (k.face === 2) { g.p(10, y + 4, R.Red); g.p(10, y + 5, R.Red); g.p(11, y + 6, R.Red); g.p(11, y + 7, R.Red); }
       if (k.face === 3) { g.rect(8, y + 7, 4, 1, R.Red); g.p(9, y + 3, R.Red); }
     } else {
       if (P === "grey") { g.rect(8, y + 5, 3, 2, R.Pupil); g.rect(13, y + 5, 3, 2, R.Pupil); g.p(9, y + 5, R.White); g.p(14, y + 5, R.White); g.rect(11, y + 8, 2, 1, R.SkinSh); if (k.face === 1) { g.two(8, y + 8, R.SkinSh); g.two(9, y + 3, R.SkinSh); } }
       else if (P === "stone") { g.rect(8, y + 4, 8, 1, R.SkinSh); g.two(9, y + 5, R.Amber); g.two(10, y + 5, R.Amber); g.p(13, y + 1, R.SkinSh); g.p(14, y + 2, R.SkinSh); g.p(14, y + 3, R.SkinSh); g.p(8, y + 7, R.SkinSh); g.p(9, y + 8, R.SkinSh); g.rect(10, y + 8, 4, 1, R.SkinSh); if (k.face === 1) { g.p(16, y + 6, R.None); g.p(16, y + 7, R.None); g.p(15, y + 7, R.Dark); } }
       else if (P === "machine") { g.rect(9, y + 4, 6, 4, R.Dark); g.rect(11, y + 4, 3, 3, R.Teal); g.p(11, y + 4, R.White); g.two(6, y + 5, R.Brass); g.two(6, y + 4, R.Brass); g.two(6, y + 6, R.Brass); g.two(5, y + 5, R.Brass); for (const x of [9, 11, 13]) g.p(x, y + 9, R.Dark); if (k.face === 1) g.rect(8, y + 8, 8, 1, R.Dark); }
-      else { g.two(9, y + 4, R.SkinSh); g.two(10, y + 4, R.SkinSh); g.two(9, y + 5, R.White); g.two(9, y + 6, R.White); g.two(10, y + 5, R.Pupil); g.two(10, y + 6, R.Pupil); g.rect(11, y + 8, 2, 1, R.SkinSh); }
-      if (k.face === 1 && (P === "human" || P === "horned")) g.map(7, y + 7, ["##......##", "###.##.###", ".########.", "..######.."], R.Hair);
+      else if (P === "mammoth") { g.two(9, y + 4, R.Pupil); g.rect(11, y + 5, 2, 11, R.Skin); for (const j of [6, 7, 8, 9]) g.two(10, y + j, R.SkinSh); g.rect(11, y + 10, 2, 1, R.SkinSh); g.rect(11, y + 13, 2, 1, R.SkinSh); for (const [x, j] of [[9, 9], [8, 10], [8, 11], [7, 12]]) g.two(x, y + j, R.Bone); }
+      else if (P === "giant") { g.rect(8, y + 3, 8, 1, R.SkinSh); g.two(9, y + 5, R.Pupil); g.two(10, y + 6, R.SkinSh); g.two(10, y + 7, R.SkinSh); g.rect(11, y + 8, 2, 1, R.SkinSh); g.rect(10, y + 9, 4, 1, R.SkinSh); }
+      else if (P === "obsidian") { g.two(9, y + 5, R.Amber); g.two(10, y + 5, R.Amber); }
+      else if (P === "fourarm") { g.two(9, y + 4, R.SkinSh); g.two(10, y + 4, R.SkinSh); g.two(9, y + 5, R.White); g.two(10, y + 5, R.White); g.rect(11, y + 8, 2, 1, R.SkinSh); }
+      else if (P === "synth") { g.rect(8, y + 4, 8, 3, R.Dark); g.two(10, y + 5, R.Amber); g.two(7, y + 8, R.Amber); }
+      else { g.two(9, y + 4, R.SkinSh); g.two(10, y + 4, R.SkinSh); g.two(9, y + 5, R.White); g.two(9, y + 6, R.White); g.two(10, y + 5, R.Pupil); g.two(10, y + 6, R.Pupil); g.rect(11, y + 8, 2, 1, R.SkinSh); if (P === "clay") { g.two(10, y + 5, R.Bone); g.two(10, y + 6, R.Bone); for (const [x, j] of [[13, 1], [14, 2], [14, 3], [8, 7], [8, 8], [9, 9]]) g.p(x, y + j, R.SkinSh); } }
+      if (k.face === 1 && MARKED.has(P)) { g.two(8, y + 6, R.SkinSh); g.two(8, y + 7, R.SkinSh); }
+      if (k.face === 1 && BEARD.has(P)) g.map(7, y + 7, ["##......##", "###.##.###", ".########.", "..######.."], R.Hair);
       if (k.face === 2) { g.p(14, y + 3, R.Red); g.p(14, y + 4, R.Red); g.p(15, y + 5, R.Red); g.p(15, y + 6, R.Red); g.p(14, y + 7, R.Red); }
       if (k.face === 3) { g.two(8, y + 7, R.Red); g.two(9, y + 7, R.Red); g.rect(11, y + 2, 2, 2, R.Red); }
     }
   }
-  if (P === "human" && !side) g.two(6, y + 6, R.Ear);
+  if ((P === "human" || P === "clay" || P === "giant") && !side) g.two(P === "giant" ? 5 : 6, y + 6, R.Ear);
+  if (P === "atlant") {
+    if (side) for (const [x, j] of [[13, 4], [14, 3], [14, 5], [15, 2], [15, 4], [15, 6]]) g.p(x, y + j, R.Gem);
+    else { for (const [x, j] of [[6, 4], [5, 3], [5, 5], [4, 2], [4, 4], [4, 6]]) g.two(x, y + j, R.Gem); if (!back) { g.two(8, y + 8, R.SkinSh); g.p(9, y + 1, R.SkinSh); g.p(13, y + 2, R.SkinSh); } }
+  }
 
   const covered = k.headgear === "hood" || k.headgear === "crestHelm";
   if (!covered) {
@@ -193,9 +226,10 @@ function head(g: Grid, k: Look, dir: 0 | 1 | 3, oy: number) {
     if (k.hair === "antenna") { const x = side ? 13 : 15; g.rect(x, y - 4, 1, 5, R.Metal); g.p(x, y - 5, R.Red); }
     if (k.hair === "fin") { if (side) g.map(8, y - 3, ["...####..", ".########", "#########"], R.Brass); else g.rect(11, y - 3, 2, 5, R.Brass); }
   }
-  if (P === "grey" && !covered) {
-    if (side) for (const [x, j] of [[13, 5], [14, 5], [14, 4], [15, 4], [16, 3], [17, 3], [18, 2]]) g.p(x, y + j, R.Ear);
-    else for (const [x, j] of [[6, 5], [6, 4], [5, 4], [5, 3], [4, 3], [4, 2], [3, 2], [3, 1]]) g.two(x, y + j, R.Ear);
+  if ((P === "grey" || P === "dusk") && !covered) {
+    const n = P === "dusk" ? 2 : 0; // у сумеречников уши короче
+    if (side) for (const [x, j] of [[13, 5], [14, 5], [14, 4], [15, 4], [16, 3], [17, 3], [18, 2]].slice(0, 7 - n)) g.p(x, y + j, R.Ear);
+    else for (const [x, j] of [[6, 5], [6, 4], [5, 4], [5, 3], [4, 3], [4, 2], [3, 2], [3, 1]].slice(0, 8 - n)) g.two(x, y + j, R.Ear);
   }
   if (P === "horned") {
     if (side) for (const [x, j] of [[11, 0], [12, 0], [12, -1], [13, -1], [14, -2], [14, -3], [13, -4]]) g.p(x, y + j, R.Bone);
@@ -277,6 +311,7 @@ export function sheet(look: Look): HTMLCanvasElement {
   if (c) return c;
   c = document.createElement("canvas");
   c.width = CW * FRAMES; c.height = CH * 4;
+  if (look.painter === "giant" || look.painter === "mammoth") look = { ...look, broad: true };
   const ctx = c.getContext("2d")!, pal = palette(look), low = look.small ? 3 : 0;
   for (const dir of [0, 1, 2, 3] as Dir[]) for (let f = 0; f < FRAMES; f++) {
     const g = new Grid(), view = (dir === 2 ? 1 : dir) as 0 | 1 | 3, bob = f === 1 || f === 3 || f === 4 ? 1 : 0;

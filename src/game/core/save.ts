@@ -1,3 +1,4 @@
+import { RACE, RACE_MIGRATION } from "../data/races";
 import type { GameState } from "../types";
 
 export type Settings = { music: number; sfx: number; shake: boolean; weather: boolean; touch: "auto" | "on" | "off" };
@@ -33,6 +34,8 @@ export function loadGame(slot: string): GameState | null {
   const f = read<SaveFile>(KEY + slot);
   const s = f?.state;
   if (!s || s.v !== 1 || typeof s.level !== "number" || !Array.isArray(s.inv) || !s.stats || !s.equip) return null;
+  // расы были заменены: герой прежней расы становится её преемником, характеристики остаются как были
+  if (!RACE[s.raceId]) s.raceId = RACE_MIGRATION[s.raceId] ?? "human";
   return s;
 }
 

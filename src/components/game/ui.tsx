@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { game } from "@/game/engine";
+import { REDRAWN } from "@/game/data/npcs";
 import { sound } from "@/game/audio";
 import { PORTRAIT_NAMES, type IconName, type PortraitName } from "@/game/render/atlas";
 import { iconPos } from "@/game/render/assets";
@@ -80,7 +81,24 @@ export function Icon({ name, size = 28 }: { name: IconName; size?: number }) {
   return <i className="icon" aria-hidden style={{ width: size, height: size, backgroundSize: `${168 * k}px auto`, backgroundPosition: `${-p.x * k}px ${-p.y * k}px` }} />;
 }
 
+/** Крупный план лица из спрайта персонажа. Для тех, у кого нет написанного портрета. */
+export function Mug({ look, size = 96 }: { look: Look; size?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), key = JSON.stringify(look);
+  useEffect(() => {
+    const cv = ref.current, ctx = cv?.getContext("2d");
+    if (!cv || !ctx) return;
+    const l = JSON.parse(key) as Look, g = ctx.createLinearGradient(0, 0, 0, 24);
+    g.addColorStop(0, "#2a2238"); g.addColorStop(1, "#120e1a");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 24, 24);
+    ctx.fillStyle = "rgba(255,177,74,.10)"; ctx.fillRect(0, 0, 24, 1); ctx.fillRect(0, 0, 1, 24);
+    ctx.drawImage(sheet(l), 0, 0, CW, 26, 0, -2, CW, 26);
+  }, [key]);
+  return <canvas ref={ref} width={24} height={24} className="portrait" style={{ width: size, height: size, backgroundImage: "none" }} aria-hidden />;
+}
+
 export function Portrait({ name, size = 96 }: { name: PortraitName; size?: number }) {
+  const redrawn = REDRAWN[name];
+  if (redrawn) return <Mug look={redrawn} size={size} />;
   const i = PORTRAIT_NAMES.indexOf(name), k = size / 96;
   return <i className="portrait" aria-hidden style={{ width: size, height: size, backgroundSize: `${576 * k}px auto`, backgroundPosition: `${-(i % 6) * size}px ${-Math.floor(i / 6) * size}px` }} />;
 }

@@ -106,12 +106,25 @@ export class BattleView {
       if (u.guard > 0) { ctx.fillStyle = "#9fc8ff"; for (let i = 0; i < 9; i++) { const q = (i / 9) * 6.28 + now / 500; ctx.fillRect(Math.round(x + Math.cos(q) * 15), Math.round(y - 14 + Math.sin(q) * 17), 2, 2); } }
       if (u.flash > 0) { ctx.fillStyle = "rgba(255,80,60,0.55)"; ctx.fillRect(x - 6, y - 26, 12, 24); }
     } else if (u.foe) {
-      const s = spr(u.foe.sprite), flip = u.face > 0, squash = idle && !float ? 1 : 0;
+      const s = spr(u.foe.sprite), flip = u.face > 0, kind = u.foe.anim ?? (u.foe.floats ? "float" : "heavy");
+      const img = u.flash > 0 ? silhouette(u.foe.sprite, "#fff2cc") : s.img, sx = u.flash > 0 ? 0 : s.x, sy = u.flash > 0 ? 0 : s.y, left = -Math.round(s.w / 2);
+      const t = now / 1000 + u.id * 0.37, mirror = flip ? -1 : 1;
+      // выпад наклоняет фигуру по ходу движения, попадание встряхивает, гибель заставляет осесть
+      const lean = Math.max(-1, Math.min(1, u.ox / 12)) * mirror, jolt = u.flash > 0 ? Math.round(Math.sin(now / 16) * 2) : 0, sink = u.dead ? 1 - u.alpha : 0;
+      const breath = Math.sin(t * 1.9) * 0.5 + 0.5, sway = Math.sin(t * 3.1);
       ctx.save(); ctx.translate(x, y - float); if (flip) ctx.scale(-1, 1);
-      // дыхание: верхняя часть спрайта опускается на пиксель
-      const cut = Math.floor(s.h * 0.55), img = u.flash > 0 ? silhouette(u.foe.sprite, "#fff2cc") : s.img, sx = u.flash > 0 ? 0 : s.x, sy = u.flash > 0 ? 0 : s.y, dx = -Math.round(s.w / 2);
-      ctx.drawImage(img, sx, sy + cut, s.w, s.h - cut, dx, cut - s.h, s.w, s.h - cut);
-      ctx.drawImage(img, sx, sy, s.w, cut, dx, -s.h + squash, s.w, cut);
+      // спрайт рисуется полосами по два пикселя: у каждой полосы свой сдвиг, от этого фигура дышит и колышется
+      for (let r = 0; r < s.h; r += 2) {
+        const k = 1 - r / s.h, hgt = Math.min(2, s.h - r); // k: 1 у макушки, 0 у земли
+        let dx = 0, dy = 0;
+        if (kind === "beast") { dx = Math.round(sway * 1.3 * k); dy = Math.round((Math.sin(t * 3.1 + 1) * 0.5 + 0.5) * 2 * k); }
+        else if (kind === "float") dx = Math.round(Math.sin(t * 2.6 + r * 0.24) * 1.8 * (1 - k * 0.55));
+        else if (kind === "ooze") { dx = Math.round(Math.sin(t * 2.1 + r * 0.45) * 1.4 * k); dy = Math.round(breath * 3 * k); }
+        else if (kind === "machine") dx = Math.floor(t * 11) % 9 === 0 ? 1 : 0;
+        else dy = Math.round(breath * 2.4 * k * k);
+        dx += Math.round(lean * 4 * k) + jolt; dy += Math.round(sink * (s.h - r) * 0.6);
+        ctx.drawImage(img, sx, sy + r, s.w, hgt, left + dx, r - s.h + dy, s.w, hgt);
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;

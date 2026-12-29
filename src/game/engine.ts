@@ -21,7 +21,7 @@ import { getMap, PLACE } from "./world/maps";
 export type Screen = "loading" | "title" | "create" | "play";
 export type Panel = "inventory" | "hero" | "journal" | "map" | "shop" | "menu" | "settings" | "help" | "hall" | "slots";
 export type TalkOpt = { label: string; note?: string; off?: boolean; /** ответ, который безопасно выбрать по Esc */ exit?: boolean; go: () => void };
-export type Talk = { who: string; role: string; portrait: PortraitName | null; text: string; opts: TalkOpt[]; key: number };
+export type Talk = { who: string; role: string; portrait: PortraitName | null; /** для жителей без написанного портрета */ look?: Look; text: string; opts: TalkOpt[]; key: number };
 export type LogLine = { id: number; text: string; tone: LogTone };
 export type Toast = { id: number; title: string; text: string; icon: IconName };
 export type Guest = { name: string; raceId: string; classId: string; level: number; floor: number; score: number; look: Look };
@@ -302,7 +302,8 @@ export class Game implements GameApi {
       if (def?.nightHome && s.loc === "town" && night && !a.leaving) { const e = this.map.exits.find((q) => q.to === def.nightHome!.loc); if (e) { a.leaving = true; a.path = this.findPath(a.x, a.y, e.x + 8, e.y + 20); a.wait = 40; } }
       if (a.leaving) { if (this.follow(a, dt) || (a.wait -= dt) < 0) this.actors.splice(this.actors.indexOf(a), 1); continue; }
       if (d < 30 && !a.path.length) { this.face(a, h.x - a.x, h.y - a.y); a.moving = false; }
-      if (d < 44 && a.greetT <= 0 && a.sayT <= 0) { a.greetT = 24 + Math.random() * 20; this.speak(a, this.greeting(a)); }
+      // здороваются только с тем, кто остановился рядом, и нечасто
+      if (d < 40 && a.greetT <= 0 && a.sayT <= 0 && !a.moving && !h.moving) { a.greetT = 70 + Math.random() * 50; this.speak(a, this.greeting(a)); }
       if (d < 22 && a.path.length) { a.moving = false; this.face(a, h.x - a.x, h.y - a.y); continue; }
       if (!this.follow(a, dt)) continue;
       if ((a.wait -= dt) > 0) continue;
@@ -313,9 +314,9 @@ export class Game implements GameApi {
     if (s.loc === "town" && !night) for (const n of NPCS) if (n.loc === "town" && n.nightHome && !this.actors.some((a) => a.id === n.id)) { const e = this.map.exits.find((q) => q.to === n.nightHome!.loc)!, a = this.actor({ id: n.id, x: e.x + 8, y: e.y + 22, look: n.look, def: n, home: { x: n.x * 16, y: n.y * 16 } }); a.path = this.findPath(a.x, a.y, a.home.x, a.home.y); this.actors.push(a); }
     // соседи переговариваются между собой
     if ((this.chatT -= dt) <= 0) {
-      this.chatT = 7 + Math.random() * 7; const near = this.actors.filter((a) => a.kind !== "foe" && a.sayT <= 0 && Math.abs(a.x - h.x) < this.vw / 2 && Math.abs(a.y - h.y) < this.vh / 2);
+      // переговариваются только стоящие рядом с героем, редко: реплики над идущими мешали обзору
+      this.chatT = 28 + Math.random() * 24; const near = this.actors.filter((a) => a.kind !== "foe" && a.sayT <= 0 && !a.moving && Math.hypot(a.x - h.x, a.y - h.y) < 120);
       for (const a of near) { const b = near.find((q) => q !== a && Math.hypot(q.x - a.x, q.y - a.y) < 58); if (!b) continue; const [p, q] = pick(night ? NIGHT_CHATTER : CHATTER); this.face(a, b.x - a.x, b.y - a.y); this.face(b, a.x - b.x, a.y - b.y); this.speak(a, p); window.setTimeout(() => { if (this.actors.includes(b)) this.speak(b, q); }, 2600); return; }
-      const one = near.length ? pick(near) : null; if (one?.def) this.speak(one, s.weather === "rain" && Math.random() < 0.5 ? pick(RAIN_BARKS) : pick(one.def.barks));
     }
   }
   private speak(a: Actor, t: string) { a.say = t; a.sayT = 2.6 + t.length * 0.045; }
@@ -403,6 +404,7 @@ export class Game implements GameApi {
       go: () => { if (o.cost) this.pay(-o.cost); o.run?.(this); if (o.to) this.node(n, o.to); else if (this.panel !== "shop" || !this.talk) this.closeTalk(); else this.closeTalk(); },
     }));
     this.ask(n.name, n.role, n.portrait, text, opts);
+    if (this.talk && !n.portrait) this.talk.look = n.look;
   }
   private guestTalk(g: Guest) { this.ask(g.name, `${CLASS[g.classId]?.name ?? "Путник"}, ${g.level} уровень`, null, `Ещё один постоялец с большой дороги. ${g.floor > 0 ? `Лучший спуск в руины: ярус ${g.floor}.` : "В руинах пока не видели."} В летописи: ${g.score} ${plural(g.score, "очко", "очка", "очков")}.`, [{ label: "Кивнуть", go: () => this.closeTalk() }]); }
 
@@ -429,7 +431,7 @@ export class Game implements GameApi {
     this.emit();
   }
   shop(id: string) { this.shopId = id; this.panel = "shop"; this.emit(); }
-  price(id: string, sell: boolean) { const sh = SHOPS[this.shopId], p = ITEM[id].price; if (sell) return Math.max(1, Math.floor(p * sh.rate)); const k = 1 - clamp(this.s.rep[sh.faction], -4, 4) * 0.04 + (sh.id === "hoarse" && this.s.flags.pip === 4 ? 0.2 : 0); return Math.max(1, Math.round(p * k)); }
+  price(id: string, sell: boolean) { const sh = SHOPS[this.shopId], p = ITEM[id].price; /* караванщик знает цену всему: продаёт на десятую дороже, покупает на десятую дешевле */ const trader = this.s.classId === "caravaneer"; if (sell) return Math.max(1, Math.floor(p * sh.rate * (trader ? 1.1 : 1))); const k = 1 - (trader ? 0.1 : 0) - clamp(this.s.rep[sh.faction], -4, 4) * 0.04 + (sh.id === "hoarse" && this.s.flags.pip === 4 ? 0.2 : 0); return Math.max(1, Math.round(p * k)); }
   buy(id: string) { const p = this.price(id, false); if (this.s.crowns < p) { sound.sfx("no"); this.log("Не хватает крон.", "bad"); return; } this.pay(-p); this.give(id); }
   sell(id: string) { const p = this.price(id, true); if (this.take(id)) this.pay(p); }
   heal() { const d = derive(this.s); this.s.hp = d.maxHp; sound.sfx("heal"); this.log("Здоровье восстановлено.", "good"); }
@@ -466,7 +468,7 @@ export class Game implements GameApi {
     if (c && c.got >= c.need) { this.ask("Доска подрядов", "Подряд выполнен", null, `${what(c)} Печать стоит, расчёт на месте.`, [{ label: "Получить плату", note: `${c.crowns} кр.`, go: () => { s.contract = null; s.contracts++; end(); this.pay(c.crowns); this.score(c.score, "Подряд"); this.xp(c.xp); this.autosave(); } }]); return; }
     if (c) { this.ask("Доска подрядов", "Подряд в работе", null, `${what(c)} Сделано: ${c.got} из ${c.need}.`, [{ label: "Продолжаю", go: end }, { label: "Отказаться от подряда", go: () => { s.contract = null; end(); this.log("Подряд снят."); } }]); return; }
     const l = s.level + s.contracts, foes = l < 3 ? ["hound", "marauder"] : l < 5 ? ["marauder", "crawler", "drone", "slug"] : ["drone", "slug", "automaton", "wraith", "guardian"], res = l < 3 ? ["ore", "herbs", "scrap"] : ["ore", "shard", "scrap", "mushroom"];
-    const make = (kind: "kill" | "collect") => ({ kind, target: pick(kind === "kill" ? foes : res), need: Math.min(6, 2 + Math.floor(l / 3)), got: 0, crowns: 16 + l * 7 + (kind === "kill" ? 8 : 0), xp: 24 + l * 12, score: 80 + l * 25 }), a = make("kill"), b = make("collect");
+    const make = (kind: "kill" | "collect") => ({ kind, target: pick(kind === "kill" ? foes : res), need: Math.min(6, 2 + Math.floor(l / 3)), got: 0, crowns: 20 + l * 8 + (kind === "kill" ? 8 : 0), xp: 24 + l * 12, score: 80 + l * 25 }), a = make("kill"), b = make("collect");
     this.ask("Доска подрядов", `Закрыто подрядов: ${s.contracts}`, null, "Среди имперских указов висят листки попроще. Платят по факту, спрашивают мало.", [a, b].map<TalkOpt>((q) => ({ label: what(q), note: `${q.crowns} кр.`, go: () => { s.contract = q; end(); sound.sfx("quest"); this.log(`Подряд взят. ${what(q)}`, "quest"); this.autosave(); } })).concat({ label: "Ничего не брать", go: end }));
   }
   /** Что показывать в трекере: текст текущей цели. */
@@ -589,4 +591,6 @@ export class Game implements GameApi {
 
 export { C as CELL };
 export const game = new Game();
+// Для отладки и проверок: в консоли браузера игра доступна как window.imperium.
+if (typeof window !== "undefined") (window as unknown as { imperium?: Game }).imperium = game;
 if (typeof window !== "undefined" && process.env.NODE_ENV === "development") (window as unknown as { __game: Game }).__game = game;

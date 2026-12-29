@@ -193,6 +193,33 @@ for (const [name, [sh, x0, y0, x1, y1, scale]] of Object.entries(SPRITES)) {
   if (small || scale < 0.23) s = outline(s);
   list.push({ name, s });
 }
+/**
+ * Варианты существ: тот же исходный рисунок, вырезанный в другом масштабе и перекрашенный.
+ * Новых листов графики нет, поэтому новые существа собираются из имеющихся.
+ * имя: [основа, множитель масштаба, цвет, сила перекраски]
+ */
+const VARIANTS = {
+  bloodhound: ["hound", 1.2, [225, 60, 55], 0.78],
+  palebeast: ["hound", 1.5, [240, 205, 205], 0.8],
+  stoneGolem: ["gatekeeper", 0.82, [150, 165, 140], 0.85],
+  lavaGolem: ["gatekeeper", 1, [255, 120, 40], 0.7],
+  leech: ["slug", 1.3, [110, 80, 150], 0.8],
+  shade: ["wraith", 1.1, [190, 50, 60], 0.75],
+  iceCrawler: ["crawler", 1.1, [190, 220, 245], 0.8],
+  deserter: ["marauder", 1, [80, 84, 100], 0.7],
+};
+for (const [name, [base, mult, tint, k]] of Object.entries(VARIANTS)) {
+  const [sh, x0, y0, x1, y1, scale] = SPRITES[base], sc = scale * mult, small = sc < 0.2;
+  let s = sharpen(await cut(sh, x0, y0, x1, y1, sc), small ? 0.42 : 0.22);
+  for (let i = 0; i < s.w * s.h; i++) {
+    // прозрачное и светящееся (глаза, огни) не трогаем
+    if (!s.px[i * 4 + 3] || s.glow?.[i]) continue;
+    const r = s.px[i * 4], g = s.px[i * 4 + 1], b = s.px[i * 4 + 2], q = Math.min(1, ((r * 0.3 + g * 0.59 + b * 0.11) / 255) * 1.9 + 0.08);
+    s.px[i * 4] = Math.round(r + (tint[0] * q - r) * k); s.px[i * 4 + 1] = Math.round(g + (tint[1] * q - g) * k); s.px[i * 4 + 2] = Math.round(b + (tint[2] * q - b) * k);
+  }
+  if (small || sc < 0.23) s = outline(s);
+  list.push({ name, s });
+}
 list.sort((a, b) => b.s.h - a.s.h);
 const AW = 512; let cx = 0, cy = 0, row = 0;
 for (const it of list) {

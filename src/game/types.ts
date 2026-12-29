@@ -12,7 +12,8 @@ export type HairStyle = "none" | "short" | "long" | "knot" | "mohawk" | "wild" |
 export type Outfit = "overalls" | "coat" | "robe" | "jacket" | "plate" | "ancient" | "vest" | "uniform";
 export type Headgear = "none" | "hood" | "crestHelm" | "goggles" | "mask" | "wideHat" | "cap" | "minerHelm";
 export type WeaponLook = "none" | "blade" | "hammer" | "rifle" | "staff" | "pistol" | "knife";
-export type Painter = "human" | "horned" | "grey" | "stone" | "machine";
+/** Первые пять силуэтов остались от прежних рас: ими нарисованы старые сохранения и гости из летописи. */
+export type Painter = "human" | "horned" | "grey" | "stone" | "machine" | "mammoth" | "giant" | "atlant" | "dusk" | "fourarm" | "obsidian" | "clay" | "synth";
 
 export type Look = {
   painter: Painter;
@@ -104,6 +105,8 @@ export type Item = {
 
 export type FoeSkill = "pounce" | "slam" | "beam" | "acid" | "drain" | "summon";
 export type Foe = {
+  /** как существо двигается в покое: зверь, тяжёлый, парящий, слизь, машина */
+  anim?: "beast" | "heavy" | "float" | "ooze" | "machine";
   id: string;
   name: string;
   desc: string;
@@ -179,7 +182,7 @@ export type DOpt = {
 };
 export type Dialogue = { start: (s: GameState) => string; nodes: Record<string, DNode> };
 
-export type ShopDef = { id: string; name: string; portrait: PortraitName; keeper: string; faction: FactionId; stock: string[]; buys: Item["kind"][]; rate: number };
+export type ShopDef = { id: string; name: string; portrait: PortraitName; /** торговец без написанного портрета */ look?: Look; keeper: string; faction: FactionId; stock: string[]; buys: Item["kind"][]; rate: number };
 
 /* ---------- состояние ---------- */
 export type HeroLook = { skin: number; hair: number; hairColor: number; face: number; broad: boolean; dye: number };

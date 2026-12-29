@@ -1,5 +1,6 @@
 "use client";
 
+import { LORE } from "@/game/data/lore";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { derive, FACTIONS, heroLook, plural, SLOTS, STATS, xpNeed } from "@/game/core/formulas";
 import { dropSave, listSaves, SLOTS_LIST, type SaveMeta } from "@/game/core/save";
@@ -11,7 +12,7 @@ import { RACE } from "@/game/data/races";
 import { BASE } from "@/game/base";
 import { game } from "@/game/engine";
 import type { FactionId, Item } from "@/game/types";
-import { Btn, Cycle, Doll, Icon, Portrait, useGame, Window } from "./ui";
+import { Btn, Cycle, Doll, Icon, Portrait, useGame, Window, Mug } from "./ui";
 
 export function Panels() {
   const g = useGame(), close = () => g.open(null);
@@ -75,11 +76,11 @@ function Hero({ onClose }: P) {
 }
 
 function Journal({ onClose }: P) {
-  const g = useGame(), s = g.s, list = QUESTS.filter((q) => s.quests[q.id]).sort((a, b) => Number(s.quests[a.id].done) - Number(s.quests[b.id].done)), [sel, setSel] = useState(list[0]?.id ?? ""), q = QUEST[sel], st = s.quests[sel], c = s.contract;
+  const g = useGame(), s = g.s, list = QUESTS.filter((q) => s.quests[q.id]).sort((a, b) => Number(s.quests[a.id].done) - Number(s.quests[b.id].done)), [sel, setSel] = useState(list[0]?.id ?? ""), q = QUEST[sel], st = s.quests[sel], c = s.contract, lore = sel.startsWith("lore:") ? LORE.find((k) => "lore:" + k.id === sel) : undefined;
   return (
     <Window title="Журнал" onClose={onClose} className="journal" foot={<><span>Побеждено: {s.kills}</span><span>Глубина: ярус {s.maxFloor}</span><span>Очки: {s.score}</span></>}>
-      <div className="list">{list.map((k) => <Btn key={k.id} className={`opt ${k.id === sel ? "on" : ""}`} onClick={() => setSel(k.id)}>{s.quests[k.id].done ? "✓ ".replace("✓", "■") : ""}{k.title}</Btn>)}</div>
-      <div className="about">{q && st && <><h3>{q.title}</h3><p>{q.about}</p><ol>{q.stages.slice(0, st.done ? undefined : st.stage + 1).map((x, i) => { const done = st.done || i < st.stage; return <li key={i} className={done ? "done" : ""}>{x.text}{!done && (x.goal.count ?? 0) > 1 ? ` (${st.n}/${x.goal.count})` : ""}</li>; })}</ol>{st.done && <p className="outro">{q.outro}</p>}</>}
+      <div className="list">{list.map((k) => <Btn key={k.id} className={`opt ${k.id === sel ? "on" : ""}`} onClick={() => setSel(k.id)}>{s.quests[k.id].done ? "✓ ".replace("✓", "■") : ""}{k.title}</Btn>)}<h4 className="sub">Предания</h4>{LORE.map((k) => <Btn key={k.id} snd="tick" className={`opt ${"lore:" + k.id === sel ? "on" : ""}`} onClick={() => setSel("lore:" + k.id)}>{k.title}</Btn>)}</div>
+      <div className="about">{lore && <><h3>{lore.title}</h3>{lore.text.map((t, i) => <p key={i}>{t}</p>)}<p className="outro">{lore.canon ? "Из рукописи «Падение небес»." : "Примечание летописца, добавлено для игры."}</p></>}{q && st && <><h3>{q.title}</h3><p>{q.about}</p><ol>{q.stages.slice(0, st.done ? undefined : st.stage + 1).map((x, i) => { const done = st.done || i < st.stage; return <li key={i} className={done ? "done" : ""}>{x.text}{!done && (x.goal.count ?? 0) > 1 ? ` (${st.n}/${x.goal.count})` : ""}</li>; })}</ol>{st.done && <p className="outro">{q.outro}</p>}</>}
         {c && <><h3>Подряд с доски</h3><p>{c.kind === "kill" ? `Победить: ${FOE[c.target].name}` : `Собрать: ${ITEM[c.target].name}`}, {c.got} из {c.need}. Плата {c.crowns} кр. {c.got >= c.need ? "Готово, вернитесь к доске у храма." : ""}</p></>}</div>
     </Window>
   );
@@ -105,7 +106,7 @@ function Shop({ onClose }: P) {
   const g = useGame(), sh = SHOPS[g.shopId], s = g.s, [sell, setSell] = useState(false), goods = sell ? s.inv.filter((i) => sh.buys.includes(ITEM[i.id].kind)).map((i) => i.id) : sh.stock, [sel, setSel] = useState(goods[0] ?? ""), id = goods.includes(sel) ? sel : goods[0], it = id ? ITEM[id] : null;
   return (
     <Window title={sh.name} onClose={onClose} className="shop" foot={<><span className="purse"><Icon name="coins" size={14} />{s.crowns} кр.</span><span>{sell ? "Вы продаёте" : "Вы покупаете"}</span></>}>
-      <div className="keeper"><Portrait name={sh.portrait} /><div className="tabs"><Btn className={sell ? "" : "on"} snd="tick" onClick={() => setSell(false)}>Купить</Btn><Btn className={sell ? "on" : ""} snd="tick" onClick={() => setSell(true)}>Продать</Btn></div></div>
+      <div className="keeper">{sh.look ? <Mug look={sh.look} /> : <Portrait name={sh.portrait} />}<div className="tabs"><Btn className={sell ? "" : "on"} snd="tick" onClick={() => setSell(false)}>Купить</Btn><Btn className={sell ? "on" : ""} snd="tick" onClick={() => setSell(true)}>Продать</Btn></div></div>
       <div className="list goods">{goods.map((k) => { const n = s.inv.find((i) => i.id === k)?.n; return <button type="button" key={k} className={`ware ${k === id ? "on" : ""}`} onClick={() => setSel(k)} onDoubleClick={() => (sell ? g.sell(k) : g.buy(k))}><Icon name={ITEM[k].icon} /><span className={`t${ITEM[k].tier}`}>{ITEM[k].name}{n ? ` ×${n}` : ""}</span><b className={!sell && g.price(k, false) > s.crowns ? "poor" : ""}>{g.price(k, sell)}</b></button>; })}{!goods.length && <p className="none">Продать нечего.</p>}</div>
       {it && id && <Card it={it}><Btn className="main" disabled={!sell && g.price(id, false) > s.crowns} onClick={() => (sell ? g.sell(id) : g.buy(id))}>{sell ? "Продать" : "Купить"} за {g.price(id, sell)}</Btn></Card>}
     </Window>

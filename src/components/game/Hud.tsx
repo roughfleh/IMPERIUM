@@ -8,7 +8,7 @@ import { game, type Panel } from "@/game/engine";
 import type { IconName } from "@/game/render/atlas";
 import { WEATHER_NAME } from "@/game/render/effects";
 import { sound } from "@/game/audio";
-import { Bar, Btn, Doll, Icon, Portrait, useGame, useNav } from "./ui";
+import { Bar, Btn, Doll, Icon, Mug, Portrait, useGame, useNav } from "./ui";
 
 export const MENU: [Panel, IconName, string, string][] = [["inventory", "box", "Вещи", "I"], ["hero", "crestHelm", "Герой", "C"], ["journal", "letter", "Журнал", "J"], ["map", "tablet", "Карта", "M"], ["menu", "key", "Меню", "Esc"]];
 
@@ -88,8 +88,8 @@ export function TalkBox() {
     window.addEventListener("keydown", key, true); return () => window.removeEventListener("keydown", key, true);
   }, [done, t]);
   return (
-    <section ref={ref} className={`frame talk ${t.portrait ? "" : "bare"}`} role="dialog" aria-label={t.who} onPointerDown={() => { if (!done) setN(t.text.length); }}>
-      {t.portrait && <div className="mug"><Portrait name={t.portrait} /></div>}
+    <section ref={ref} className={`frame talk ${t.portrait || t.look ? "" : "bare"}`} role="dialog" aria-label={t.who} onPointerDown={() => { if (!done) setN(t.text.length); }}>
+      {t.portrait ? <div className="mug"><Portrait name={t.portrait} /></div> : t.look ? <div className="mug"><Mug look={t.look} /></div> : null}
       <div className="speech">
         <header><b>{t.who}</b>{t.role && <span>{t.role}</span>}</header>
         <p aria-hidden>{t.text.slice(0, n)}{!done && <i className="caret" />}</p><p className="sr" aria-live="polite">{t.text}</p>

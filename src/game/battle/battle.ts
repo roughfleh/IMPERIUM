@@ -48,6 +48,8 @@ export class Battle {
   time = 0;
   private waits: { left: number; total: number; step?: (k: number) => void; done: () => void }[] = [];
   private nextId = 1;
+  /** в каком раунде стрелок последний раз отступал от прижавшего его героя */
+  private fledAt = new Map<number, number>();
 
   constructor(readonly s: GameState, readonly setup: BattleSetup, private hook: Hooks) {
     const d = derive(s), look = heroLook(s), w = s.equip.weapon ? ITEM[s.equip.weapon]?.weapon : null;
@@ -120,7 +122,7 @@ export class Battle {
   }
   chance(a: Unit, t: Unit, bonus = 0) {
     const d = dist(a, t), far = d > 1;
-    return clamp(Math.round(a.acc + bonus - t.eva - (far && this.covered(a, t) ? 33 : 0) - (far && this.setup.weather === "storm" ? 10 : 0) - Math.max(0, d - 4) * 3), 10, 98);
+    return clamp(Math.round(a.acc + bonus - t.eva - (far && this.covered(a, t) ? 33 : 0) - (far && this.setup.weather === "storm" ? 10 : 0) - Math.max(0, d - 3) * 4), 10, 98);
   }
   /** Путь до ближайшей клетки, с которой цель попадает в дальность приёма. */
   approach(a: Ability, t: Unit): [number, number][] | null {
@@ -349,13 +351,15 @@ export class Battle {
     const danger = (k: number) => (this.fields.has(k) && !f.floats ? 6 : 0);
     let best = { x: u.x, y: u.y, k: idx(u.x, u.y) }, top = -1e9;
     const far = f.ai === "shooter" ? null : this.flood(h.x, h.y, 99, true);
-    for (const c of cells) {
+    // прижатый стрелок отступает не чаще чем через ход: иначе бойца ближнего боя можно водить по полю вечно
+    const pressed = f.ai === "shooter" && dist(u, h) <= 1, tired = pressed && this.fledAt.get(u.id) === this.round - 1;
+    for (const c of tired ? [best] : cells) {
       const d = dist(c, h); let v = -danger(c.k);
       if (f.ai === "shooter") v += (d <= u.range ? 10 : -d * 2) - Math.abs(d - Math.min(u.range, 3)) * 1.5 + (d > 1 && this.covered(h, c) ? 2 : 0) - (d <= u.range && this.covered(c, h) ? 1 : 0) - (reach.get(c.k) ?? 0) * 0.1;
       else v += (d <= u.range ? 12 : 0) - (far?.get(c.k) ?? 40) - (reach.get(c.k) ?? 0) * 0.05;
       if (v > top) { top = v; best = c; }
     }
-    if (best.x !== u.x || best.y !== u.y) await this.walk(u, this.route(u, best.x, best.y, u.speed));
+    if (best.x !== u.x || best.y !== u.y) { if (pressed) this.fledAt.set(u.id, this.round); await this.walk(u, this.route(u, best.x, best.y, u.speed)); }
     if (u.dead) return;
     const d = dist(u, h), near = Math.max(Math.abs(u.x - h.x), Math.abs(u.y - h.y)) <= 1;
     if ((f.skill === "slam" || f.skill === "summon") && near && u.cool === 0) {

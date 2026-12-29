@@ -136,7 +136,9 @@ function waste(): MapData {
   b.path([[0, 25], [10, 25], [18, 22], [28, 24], [40, 26], [52, 31], [61, 31]], 2.4, GROUND.mud);
   b.path([[28, 24], [34, 17], [43, 13]], 2.6, GROUND.mud); b.path([[18, 22], [16, 12], [24, 9]], 2.2); b.path([[18, 22], [20, 38], [34, 40]], 2.2); b.path([[40, 26], [42, 38], [34, 40]], 2.2); b.path([[52, 31], [56, 18], [50, 11], [43, 13]], 2.2);
   for (const [x, y, q] of [[43, 13, 4.4], [61, 31, 3.6], [20, 38, 4], [56, 18, 3.6], [24, 9, 3.4], [34, 40, 3.6]]) b.path([[x, y], [x + 0.1, y]], q);
+  b.path([[24, 9], [24, 3]], 1.9, GROUND.mud); // тропа на перевал
   b.thicken();
+  b.m.exits.push({ x: 22.5 * T, y: 3 * T, w: 3 * T, h: 12, to: "pass", at: "south", label: "Караванный перевал" }); b.spot("fromPass", 24, 6.4, 0);
   b.solid("wreck", 43.5, 13, 80, 26, { use: "wreck", label: "Разбитый вездеход" });
   b.wall(57, 24, 9, 5); b.wall(59, 29, 5, 1, 0); b.wall(57, 29, 2, 1, 0);
   b.prop("arch", 61.5, 29.1, { label: "Арка руин", solid: { w: 30, h: 1 } });
@@ -146,12 +148,36 @@ function waste(): MapData {
   const r = rng(90210), avoid: [number, number][] = [[43, 13], [61, 31], [2, 25]];
   for (let i = 0, g = 0; i < 13 && g < 400; g++) { const x = 5 + Math.floor(r() * (w - 10)), y = 7 + Math.floor(r() * (h - 12)); if ([-1, 0, 1].every((k) => !b.isWall(x + k, y) && !b.isWall(x + k, y - 1)) && b.m.ground[y * w + x] !== GROUND.mud && avoid.every(([ax, ay]) => Math.hypot(ax - x, ay - y) > 5)) { b.solid(i % 5 === 4 ? "barrels" : "tree", x + 0.5, y + 0.6, 16, 8); i++; } }
   scatter(b, r, "mushroom", 7, true, avoid); scatter(b, r, "ore", 6, true, avoid); scatter(b, r, "herbs", 7, false, avoid); scatter(b, r, "scrap", 5, false, avoid); scatter(b, r, "crystals", 2, true, avoid);
-  foe(b, 14, 21, ["hound"], 1); foe(b, 17, 12, ["hound", "hound"], 1); foe(b, 27, 23, ["marauder"], 1); foe(b, 24, 9, ["drone", "hound"], 2); foe(b, 20, 37, ["crawler", "hound"], 2); foe(b, 41, 28, ["marauder", "hound"], 2); foe(b, 35, 39, ["marauder", "marauder"], 2); foe(b, 55, 18, ["drone", "crawler"], 3); foe(b, 52, 32, ["marauder", "marauder", "hound"], 3);
+  foe(b, 14, 21, ["hound"], 1); foe(b, 17, 12, ["hound", "hound"], 1); foe(b, 27, 23, ["marauder"], 1); foe(b, 26, 11, ["drone", "hound"], 2); foe(b, 20, 37, ["crawler", "hound"], 2); foe(b, 41, 28, ["marauder", "hound"], 2); foe(b, 35, 39, ["marauder", "marauder"], 2); foe(b, 55, 18, ["drone", "crawler"], 3); foe(b, 52, 32, ["marauder", "marauder", "hound"], 3);
   b.area("Западный тракт", 0, 18, 24, 12); b.area("Место крушения", 36, 6, 14, 12); b.area("Подножие арки", 54, 26, 13, 10); b.area("Старая стоянка", 14, 33, 14, 11);
   return b.done();
 }
 
 /* ---------- Старая шахта ---------- */
+/** Караванный перевал: стоянка мамонтидов выше пустоши. Противники сильнее, чем в пустоши, и слабее, чем в руинах. */
+function pass(): MapData {
+  const b = new Builder("pass", "Караванный перевал", 52, 38, GROUND.ash, { outdoor: true, rough: true, wallTex: WALL.cliff, theme: "waste", music: "waste", weathers: ["ash", "clear", "dust", "storm"] });
+  const { w, h } = b.m;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
+    if (edge < 3 + noise(x / 5, y / 5, 31) * 4 || noise(x / 6, y / 5.5, 32) > 0.72) b.m.wall[y * w + x] = 1;
+    if (noise(x / 7, y / 7, 33) > 0.55) b.m.ground[y * w + x] = GROUND.cracked;
+  }
+  b.path([[26, 37], [26, 30], [24, 22], [26, 15], [34, 10]], 2.6, GROUND.mud);
+  b.path([[24, 22], [12, 20], [9, 12]], 2.3); b.path([[24, 22], [38, 24], [44, 18]], 2.3); b.path([[26, 15], [16, 9]], 2.2);
+  for (const [x, y, q] of [[26, 15, 6], [9, 12, 3.6], [44, 18, 3.8], [34, 10, 3.4], [12, 20, 3], [16, 9, 3]]) b.path([[x, y], [x + 0.1, y]], q);
+  b.thicken();
+  b.solid("wreck", 27.5, 12.4, 80, 26, { label: "Караванный вездеход" });
+  b.solid("stall", 22.5, 14, 50, 14); b.solid("crates", 31.5, 16.5, 30, 10); b.solid("barrels", 20.5, 16.4, 26, 10); b.lamp(24.5, 17.6); b.lamp(29.5, 18);
+  b.spot("south", 26, 34.6, 3);
+  b.m.exits.push({ x: 23 * T, y: h * T - 10, w: 6 * T, h: 10, to: "waste", at: "fromPass", label: "Пепельная пустошь" });
+  const r = rng(71077), avoid: [number, number][] = [[26, 15], [26, 34]];
+  scatter(b, r, "ore", 6, true, avoid); scatter(b, r, "herbs", 5, false, avoid); scatter(b, r, "scrap", 4, false, avoid); scatter(b, r, "crystals", 3, true, avoid);
+  foe(b, 12, 20, ["bloodhound"], 3); foe(b, 9, 12, ["iceCrawler", "bloodhound"], 4); foe(b, 16, 9, ["deserter", "iceCrawler"], 4); foe(b, 38, 24, ["bloodhound", "bloodhound"], 4); foe(b, 44, 18, ["palebeast"], 5); foe(b, 34, 9, ["deserter", "deserter"], 5);
+  b.area("Стоянка каравана", 18, 9, 17, 12); b.area("Западный уступ", 5, 8, 12, 15); b.area("Восточный уступ", 36, 13, 12, 14); b.area("Тропа вниз", 21, 26, 10, 12);
+  return b.done();
+}
+
 function mine(): MapData {
   const b = new Builder("mine", "Старая шахта", 54, 42, GROUND.mine, { rough: true, wallTex: WALL.mine, theme: "mine", music: "mine", dark: [0.31, 0.29, 0.42], weathers: ["dust"] });
   b.wall(0, 0, 54, 42);
@@ -200,7 +226,7 @@ export function ruins(floor: number, seed: number): MapData {
   b.solid("lift", lx, S.y + 1.3, 40, 12, { use: "lift", label: "Подъёмник" }); b.spot("lift", lx, S.y + 2.6, 0);
   b.prop("stairs", ex, E.y + 2.1, { use: "stairs", label: "Спуск на следующий ярус" }); b.spot("stairs", ex, E.y + 3.4, 0);
   const level = 3 + floor;
-  foe(b, E.x + E.w - 3, E.y + 3, boss ? ["gatekeeper"] : [floor >= 3 ? "guardian" : "drone", ...ruinsGroup(floor, r)].slice(0, 5), level + (boss ? 0 : 1), true);
+  foe(b, E.x + E.w - 3, E.y + 3, boss ? [floor % 10 === 0 ? "lavaGolem" : "gatekeeper"] : [floor >= 3 ? "guardian" : "drone", ...ruinsGroup(floor, r)].slice(0, 5), level + (boss ? 0 : 1), true);
   const mids = far.slice(1, -1);
   mids.forEach((n, i) => {
     const c = cells[n];
@@ -217,12 +243,12 @@ export function ruins(floor: number, seed: number): MapData {
 
 const cache = new Map<string, MapData>();
 /** Новая локация: добавьте строителя сюда или запись в ROOMS. */
-const BUILDERS: Record<string, () => MapData> = { town, waste, mine, ...Object.fromEntries(ROOMS.map((r) => [r.id, () => room(r)])) };
+const BUILDERS: Record<string, () => MapData> = { town, waste, mine, pass, ...Object.fromEntries(ROOMS.map((r) => [r.id, () => room(r)])) };
 export function getMap(id: string, floor = 1, seed = 1): MapData {
   if (id === "ruins") return ruins(floor, seed);
   let m = cache.get(id);
   if (!m) cache.set(id, (m = (BUILDERS[id] ?? town)()));
   return m;
 }
-export const PLACE: Record<string, string> = { town: "Поселение", waste: "Пепельная пустошь", mine: "Старая шахта", ruins: "Руины", ...Object.fromEntries(ROOMS.map((r) => [r.id, r.name])) };
+export const PLACE: Record<string, string> = { town: "Поселение", waste: "Пепельная пустошь", mine: "Старая шахта", pass: "Караванный перевал", ruins: "Руины", ...Object.fromEntries(ROOMS.map((r) => [r.id, r.name])) };
 export type { FoeSpawn };
