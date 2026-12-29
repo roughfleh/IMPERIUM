@@ -3,7 +3,6 @@ node_modules/
 out/
 .env
 *.log
-.tsbuildinfo
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 .DS_Store
 .shots/

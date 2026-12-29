@@ -143,6 +143,8 @@ export class Battle {
     if (t.guard > 0) v *= 1 - t.guard;
     v = Math.max(1, Math.round(v * (1 - soak(t.def * (1 - (o.pierce ?? 0))))));
     t.hp = Math.max(0, t.hp - v); t.flash = 170;
+    // отдача: цель отлетает на пару пикселей от атакующего и возвращается
+    if (!t.hero && from && t.hp > 0) { const dx = Math.sign(t.x - from.x) * 4, dy = Math.sign(t.y - from.y) * 2; void this.sleep(150, (k) => { t.ox = dx * (1 - k); t.oy = dy * (1 - k); }); }
     if (t.hero) { this.hurt = true; this.hook.shake(o.crit ? 5 : 3); }
     this.pop(t, (o.crit ? "!" : "") + v, o.color ?? (t.hero ? "#ff6a52" : o.crit ? "#ffd75e" : "#fff2cc"));
     this.hook.sfx(t.hero ? "hurt" : o.crit ? "crit" : "hit");
@@ -152,7 +154,8 @@ export class Battle {
   private kill(t: Unit, _from: Unit | null) {
     t.dead = true; this.threats = this.threats.filter((q) => q.unit !== t);
     this.say(t.hero ? "Вы падаете." : `${t.name}: повержен.`); this.hook.sfx("die");
-    void this.sleep(420, (k) => { t.alpha = 1 - k; });
+    // падение: тело заваливается и проваливается в клетку
+    const fall = t.foe ? 0 : 6; void this.sleep(460, (k) => { t.alpha = 1 - Math.max(0, k - 0.3) / 0.7; t.oy = k * (fall + 8); t.ox = (t.face * 6 * k) * (t.hero ? 0 : 1); });
   }
   private async lunge(a: Unit, t: { x: number; y: number }, far: boolean, color = "#ffd75e", arc = false) {
     a.face = t.x === a.x ? a.face : t.x > a.x ? 1 : -1;

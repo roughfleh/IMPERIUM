@@ -17,6 +17,7 @@ export const ABILITIES: Ability[] = [
   { id: "pulse", name: "Импульс", desc: "Разряд средней дальности. Зависит от интеллекта и воли.", icon: "cell", ap: 3, en: 6, target: "foe", range: 4, power: 1.1, scale: "mind", accuracy: 8 },
   { id: "mark", name: "Метка", desc: "Помеченный противник два хода получает на треть больше урона.", icon: "tablet", ap: 2, en: 4, target: "foe", range: 5, power: 0, scale: "mind", accuracy: 25, effects: [{ kind: "mark", turns: 2, bonus: 0.35 }] },
   { id: "stagger", name: "Оглушение", desc: "Слабый удар, после которого противник пропускает ход.", icon: "ring", ap: 4, en: 9, target: "foe", range: "weapon", power: 0.6, scale: "weapon", effects: [{ kind: "stun", turns: 1, chance: 0.8 }] },
+  { id: "venom", name: "Яд", desc: "Едкий состав на клинке. Отравляет на три хода, яд жжёт каждый ход.", icon: "slime", ap: 3, en: 4, target: "foe", range: "weapon", power: 0.7, scale: "weapon", accuracy: 5, effects: [{ kind: "burn", turns: 3, dmg: 4 }] },
   { id: "ignite", name: "Поджог", desc: "Огонь на клетке и вокруг неё. Горит три хода.", icon: "firebomb", ap: 3, en: 8, target: "cell", range: 4, power: 0.5, scale: "mind", effects: [{ kind: "fire", turns: 3, dmg: 5 }] },
 ];
 export const ABILITY = Object.fromEntries(ABILITIES.map((a) => [a.id, a])) as Record<string, Ability>;
@@ -83,18 +84,25 @@ export const CLASSES: GameClass[] = [
     items: [["hammer", 1], ["redVial", 1]],
   },
   {
+    id: "warden", name: "Страж пустоши", icon: "plate", provisional: true,
+    blurb: "Ходит по пустоши дольше всех. Ставит ловушки и держит ближний строй.",
+    stats: { endurance: 2, agility: 2, might: 1 },
+    abilities: [{ id: "venom", level: 1 }, { id: "shove", level: 1 }, { id: "guard", level: 3 }, { id: "stagger", level: 5 }],
+    items: [["knife", 1], ["bandage", 2], ["ration", 1]],
+  },
+  {
+    id: "seer", name: "Провидец руин", icon: "ring", provisional: true,
+    blurb: "Слышит, где в руинах что-то шевелится. Бьёт издалека, метит врагов и лечит себя.",
+    stats: { intellect: 3, will: 3 },
+    abilities: [{ id: "pulse", level: 1 }, { id: "mend", level: 1 }, { id: "mark", level: 2 }, { id: "venom", level: 3 }, { id: "ignite", level: 5 }],
+    items: [["oldStaff", 1], ["blueVial", 2], ["redVial", 1]],
+  },
+  {
     id: "hunter", name: "Охотник пустоши", icon: "rifle", provisional: true,
     blurb: "Метит добычу издалека и уходит, пока та разворачивается.",
     stats: { agility: 3, intellect: 1 },
     abilities: [{ id: "aimed", level: 1 }, { id: "mark", level: 1 }, { id: "dash", level: 3 }, { id: "stagger", level: 5 }],
     items: [["pipeRifle", 1], ["bandage", 2]],
-  },
-  {
-    id: "seer", name: "Провидец", icon: "staff", provisional: true,
-    blurb: "Слышит то, что ещё не сказано. Лечит себя словом и бьёт разрядом.",
-    stats: { will: 3, intellect: 2 },
-    abilities: [{ id: "pulse", level: 1 }, { id: "mend", level: 1 }, { id: "mark", level: 3 }, { id: "ignite", level: 5 }],
-    items: [["boneStaff", 1], ["blueVial", 2]],
   },
   {
     id: "sapper", name: "Сапёр", icon: "grenade", provisional: true,

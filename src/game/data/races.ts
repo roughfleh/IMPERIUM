@@ -64,6 +64,28 @@ export const RACES: Race[] = [
     hairLabel: "Волосы",
     faces: ["Чистое", "Морщины", "Шрам", "Роспись"],
   },
+  {
+    id: "saurian",
+    name: "Ящер",
+    blurb: "Болотный народ с чешуёй и гребнем. Холод для него дорог, жара привычна. Говорит медленно, думает быстро.",
+    painter: "horned",
+    stats: { agility: 2, endurance: 1, will: 1, intellect: -1 },
+    skins: ["#3f7a5a", "#4f8a4a", "#2f6a6a", "#6a7a3a", "#2a5a4a"],
+    hairs: ["ridge", "none"],
+    hairLabel: "Гребень",
+    faces: ["Чешуя", "Шрам", "Желтоглазый", "Роспись"],
+  },
+  {
+    id: "grove",
+    name: "Древесный",
+    blurb: "Потомки тех, кто остался в лесах до Империи. Мох на плечах, тихий голос, долгая память. В городе им тесно.",
+    painter: "grey",
+    stats: { will: 3, intellect: 1, might: -1 },
+    skins: ["#5f7a4a", "#6f8a58", "#7a8a5a", "#4f6a48", "#8a9a6a"],
+    hairs: ["crystal", "long", "none"],
+    hairLabel: "Побеги",
+    faces: ["Гладкое", "Морщины", "Мох", "Роспись"],
+  },
 ];
 
 export const RACE = Object.fromEntries(RACES.map((r) => [r.id, r])) as Record<string, Race>;
