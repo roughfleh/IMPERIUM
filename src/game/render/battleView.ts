@@ -1,7 +1,7 @@
 import { BH, BW, dist, idx, type Battle, type Unit } from "../battle/battle";
 import { ABILITY } from "../data/classes";
 import { ITEM } from "../data/items";
-import { drawSpr, silhouette, spr } from "./assets";
+import { drawSpr, silhouette, spr, tintedSprite } from "./assets";
 import { drawChar, drawWeapon } from "./characters";
 import { applyLight, text, type Light, type Weather } from "./effects";
 import { noise, paintGround } from "./ground";
@@ -95,7 +95,7 @@ export class BattleView {
   }
 
   private unit(ctx: CanvasRenderingContext2D, u: Unit, now: number) {
-    const x = Math.round(this.ox + u.x * C + 16 + u.ox), y = Math.round(this.oy + u.y * C + 27 + u.oy), idle = Math.floor(now / 460 + u.id * 0.6) % 2;
+    const warn = this.b.threats.some((t) => t.unit === u) ? Math.round(Math.sin(now / 45) * 1.5) : 0, x = Math.round(this.ox + u.x * C + 16 + u.ox) + warn, y = Math.round(this.oy + u.y * C + 27 + u.oy), idle = Math.floor(now / 460 + u.id * 0.6) % 2;
     ctx.globalAlpha = u.alpha;
     const float = u.foe?.floats ? 5 + Math.round(Math.sin(now / 300 + u.id) * 2) : 0, w = u.look ? 14 : Math.min(40, spr(u.foe!.sprite).w - 8);
     ctx.fillStyle = "rgba(8,6,14,0.5)"; ctx.fillRect(x - w / 2, y - 2, w, 3); ctx.fillRect(x - w / 2 + 2, y - 3, w - 4, 5);
@@ -109,7 +109,7 @@ export class BattleView {
       const s = spr(u.foe.sprite), flip = u.face > 0, squash = idle && !float ? 1 : 0;
       ctx.save(); ctx.translate(x, y - float); if (flip) ctx.scale(-1, 1);
       // дыхание: верхняя часть спрайта опускается на пиксель
-      const cut = Math.floor(s.h * 0.55), img = u.flash > 0 ? silhouette(u.foe.sprite, "#fff2cc") : s.img, sx = u.flash > 0 ? 0 : s.x, sy = u.flash > 0 ? 0 : s.y, dx = -Math.round(s.w / 2);
+      const cut = Math.floor(s.h * 0.55), img = u.flash > 0 ? silhouette(u.foe.sprite, "#fff2cc") : tintedSprite(u.foe.sprite, u.foe.tint), sx = u.flash > 0 || u.foe.tint ? 0 : s.x, sy = u.flash > 0 || u.foe.tint ? 0 : s.y, dx = -Math.round(s.w / 2);
       ctx.drawImage(img, sx, sy + cut, s.w, s.h - cut, dx, cut - s.h, s.w, s.h - cut);
       ctx.drawImage(img, sx, sy, s.w, cut, dx, -s.h + squash, s.w, cut);
       ctx.restore();

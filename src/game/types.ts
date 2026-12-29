@@ -16,6 +16,11 @@ export type Painter = "human" | "horned" | "grey" | "stone" | "machine";
 
 export type Look = {
   painter: Painter;
+  /** особенности рас */
+  wings?: boolean;
+  wing?: string;
+  glow?: boolean;
+  gills?: boolean;
   skin: string;
   hair: HairStyle;
   hairColor: string;
@@ -36,6 +41,10 @@ export type Race = {
   name: string;
   blurb: string;
   painter: Painter;
+  wings?: boolean;
+  wing?: string;
+  glow?: boolean;
+  gills?: boolean;
   stats: Partial<Stats>;
   skins: string[];
   hairs: HairStyle[];
@@ -124,6 +133,8 @@ export type Foe = {
   loot: [string, number, number][];
   floats?: boolean;
   boss?: boolean;
+  /** оттенок поверх спрайта */
+  tint?: string;
 };
 
 export type GoalType = "talk" | "collect" | "kill" | "floor" | "event";

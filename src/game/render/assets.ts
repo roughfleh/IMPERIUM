@@ -34,12 +34,13 @@ export function loadAssets(): Promise<void> {
 }
 
 /** Спрайт ставится серединой нижнего края в точку (x, y). */
-export function drawSpr(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, flip = false, glow = false) {
-  const s = spr(name), img = glow ? s.glow : s.img;
+export function drawSpr(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, flip = false, glow = false, tint?: string) {
+  const s = spr(name), img = glow ? s.glow : tint ? tintedSprite(name, tint) : s.img;
   if (!img) return;
+  const own = !glow && !!tint, sx = own ? 0 : s.x, sy = own ? 0 : s.y;
   const dx = Math.round(x - s.w / 2), dy = Math.round(y - s.h);
-  if (flip) { ctx.save(); ctx.translate(dx + s.w, dy); ctx.scale(-1, 1); ctx.drawImage(img, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); ctx.restore(); }
-  else ctx.drawImage(img, s.x, s.y, s.w, s.h, dx, dy, s.w, s.h);
+  if (flip) { ctx.save(); ctx.translate(dx + s.w, dy); ctx.scale(-1, 1); ctx.drawImage(img, sx, sy, s.w, s.h, 0, 0, s.w, s.h); ctx.restore(); }
+  else ctx.drawImage(img, sx, sy, s.w, s.h, dx, dy, s.w, s.h);
 }
 
 const tints = new Map<string, HTMLCanvasElement>();
@@ -52,6 +53,23 @@ export function silhouette(name: string, color: string) {
     ctx.drawImage(s.img, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h);
     ctx.globalCompositeOperation = "source-in"; ctx.fillStyle = color; ctx.fillRect(0, 0, s.w, s.h);
     tints.set(key, (c = k));
+  }
+  return c;
+}
+
+const tinted = new Map<string, HTMLCanvasElement>();
+/** Спрайт в новом оттенке: режим «цвет» переносит тон и сохраняет светотень. */
+export function tintedSprite(name: string, color?: string): CanvasImageSource {
+  const s = spr(name);
+  if (!color) return s.img;
+  const key = name + color;
+  let c = tinted.get(key);
+  if (!c) {
+    const [k, ctx] = canvas(s.w, s.h);
+    ctx.drawImage(s.img, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h);
+    ctx.globalCompositeOperation = "color"; ctx.fillStyle = color; ctx.fillRect(0, 0, s.w, s.h);
+    ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(s.img, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h);
+    tinted.set(key, (c = k));
   }
   return c;
 }

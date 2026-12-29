@@ -17,7 +17,7 @@ const rand = (n: number) => Math.floor(Math.random() * n);
 export function Creator() {
   const ref = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState(0), [dir, setDir] = useState(0), [name, setName] = useState(""), [warn, setWarn] = useState(""), [sure, setSure] = useState(false);
-  const [raceId, setRace] = useState("human"), [classId, setClass] = useState("mercenary"), [outfit, setOutfit] = useState("coat");
+  const [raceId, setRace] = useState(RACES[0].id), [classId, setClass] = useState("mercenary"), [outfit, setOutfit] = useState("coat");
   const [look, setLook] = useState<HeroLook>({ skin: 0, hair: 0, hairColor: 1, face: 0, broad: false, dye: 1 });
   const back = () => { game.screen = "title"; game.emit(); };
   useNav(ref, back);

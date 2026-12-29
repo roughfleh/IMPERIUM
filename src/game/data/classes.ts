@@ -82,5 +82,33 @@ export const CLASSES: GameClass[] = [
     abilities: [{ id: "guard", level: 1 }, { id: "mend", level: 1 }, { id: "heavy", level: 3 }, { id: "mark", level: 5 }],
     items: [["hammer", 1], ["redVial", 1]],
   },
+  {
+    id: "hunter", name: "Охотник пустоши", icon: "rifle", provisional: true,
+    blurb: "Метит добычу издалека и уходит, пока та разворачивается.",
+    stats: { agility: 3, intellect: 1 },
+    abilities: [{ id: "aimed", level: 1 }, { id: "mark", level: 1 }, { id: "dash", level: 3 }, { id: "stagger", level: 5 }],
+    items: [["pipeRifle", 1], ["bandage", 2]],
+  },
+  {
+    id: "seer", name: "Провидец", icon: "staff", provisional: true,
+    blurb: "Слышит то, что ещё не сказано. Лечит себя словом и бьёт разрядом.",
+    stats: { will: 3, intellect: 2 },
+    abilities: [{ id: "pulse", level: 1 }, { id: "mend", level: 1 }, { id: "mark", level: 3 }, { id: "ignite", level: 5 }],
+    items: [["boneStaff", 1], ["blueVial", 2]],
+  },
+  {
+    id: "sapper", name: "Сапёр", icon: "grenade", provisional: true,
+    blurb: "Знает, где рвётся. Бросает заряды туда, где толпа.",
+    stats: { intellect: 2, endurance: 2 },
+    abilities: [{ id: "ignite", level: 1 }, { id: "shove", level: 1 }, { id: "guard", level: 3 }, { id: "sweep", level: 5 }],
+    items: [["grenade", 3], ["hammer", 1]],
+  },
+  {
+    id: "minewarden", name: "Страж шахт", icon: "plate", provisional: true,
+    blurb: "Держит проход и не отходит. Толкает врага обратно в темноту.",
+    stats: { endurance: 4, might: 1 },
+    abilities: [{ id: "guard", level: 1 }, { id: "heavy", level: 1 }, { id: "stagger", level: 3 }, { id: "shove", level: 5 }],
+    items: [["hammer", 1], ["bandage", 2]],
+  },
 ];
 export const CLASS = Object.fromEntries(CLASSES.map((c) => [c.id, c])) as Record<string, GameClass>;

@@ -168,7 +168,7 @@ function mine(): MapData {
   for (const [x, y, s] of [[31, 9, "crates"], [16, 14, "barrels"], [42, 12, "crates"], [8.6, 26.6, "barrels"], [46, 28.4, "crates"], [22, 35.6, "crates"]] as [number, number, string][]) b.solid(s, x, y, 32, 10);
   const r = rng(5150), avoid: [number, number][] = [[27, 6]];
   scatter(b, r, "ore", 10, true, avoid); scatter(b, r, "crystals", 5, true, avoid); scatter(b, r, "scrap", 6, false, avoid); scatter(b, r, "mushroom", 4, true, avoid);
-  foe(b, 27, 20, ["slug"], 3); foe(b, 14, 12, ["slug", "crawler"], 3); foe(b, 40, 14, ["drone", "drone"], 3); foe(b, 10, 24, ["slug", "slug"], 4); foe(b, 44, 26, ["automaton"], 4); foe(b, 20, 33, ["automaton", "drone"], 4); foe(b, 35, 34, ["automaton", "slug"], 5);
+  foe(b, 27, 20, ["slug"], 3); foe(b, 14, 12, ["deepSlug", "crawler"], 3); foe(b, 40, 14, ["drone", "drone"], 3); foe(b, 10, 24, ["deepSlug", "slug"], 4); foe(b, 44, 26, ["automaton"], 4); foe(b, 20, 33, ["automaton", "drone"], 4); foe(b, 35, 34, ["automaton", "slug"], 5);
   b.area("Верхний штрек", 18, 3, 18, 9); b.area("Забой номер три", 34, 20, 18, 12); b.area("Нижний горизонт", 12, 29, 30, 10);
   return b.done();
 }

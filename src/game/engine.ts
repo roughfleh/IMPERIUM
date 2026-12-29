@@ -26,7 +26,7 @@ export type LogLine = { id: number; text: string; tone: LogTone };
 export type Toast = { id: number; title: string; text: string; icon: IconName };
 export type Guest = { name: string; raceId: string; classId: string; level: number; floor: number; score: number; look: Look };
 export type Actor = {
-  id: string; kind: "hero" | "npc" | "foe" | "guest"; x: number; y: number; dir: Dir; look: Look | null; sprite: string | null; moving: boolean; t: number; speed: number;
+  id: string; kind: "hero" | "npc" | "foe" | "guest"; tint?: string; x: number; y: number; dir: Dir; look: Look | null; sprite: string | null; moving: boolean; t: number; speed: number;
   path: { x: number; y: number }[]; home: { x: number; y: number }; wait: number; route: number; def: NpcDef | null; spawn: FoeSpawn | null; guest: Guest | null; say: string; sayT: number; greetT: number; chase: boolean; leaving: boolean;
 };
 type Target = { kind: "npc"; a: Actor; x: number; y: number; label: string } | { kind: "prop"; p: Prop; x: number; y: number; label: string } | { kind: "node"; n: Node; x: number; y: number; label: string };
@@ -202,7 +202,7 @@ export class Game implements GameApi {
       const h = night && n.nightHome ? n.nightHome : { loc: n.loc, x: n.x, y: n.y }; if (h.loc !== s.loc) continue;
       this.actors.push(this.actor({ id: n.id, x: h.x * 16, y: h.y * 16, dir: n.dir ?? 0, look: n.look, def: n, home: { x: h.x * 16, y: h.y * 16 } }));
     }
-    for (const f of this.map.foes) { if ((s.spent[f.key] ?? 0) > s.clock) continue; const lead = f.foes.map((id) => FOE[id]).sort((a, b) => b.hp - a.hp)[0]; this.actors.push(this.actor({ id: f.key, kind: "foe", x: f.x, y: f.y, sprite: lead.sprite, spawn: f, speed: 24 })); }
+    for (const f of this.map.foes) { if ((s.spent[f.key] ?? 0) > s.clock) continue; const lead = f.foes.map((id) => FOE[id]).sort((a, b) => b.hp - a.hp)[0]; this.actors.push(this.actor({ id: f.key, kind: "foe", x: f.x, y: f.y, sprite: lead.sprite, tint: lead.tint, spawn: f, speed: 24 })); }
     if (s.loc === "town" && !night) this.guests.filter((g) => g.name !== s.name).slice(0, 4).forEach((g, i) => { const x = (21 + i * 4.4) * 16, y = (19 + (i % 2) * 6.4) * 16; this.actors.push(this.actor({ id: "guest" + i, kind: "guest", x, y, look: g.look, guest: g, home: { x, y } })); });
   }
   /** Вороны клюют на земле и взлетают, если подойти. */
@@ -466,7 +466,7 @@ export class Game implements GameApi {
     if (c && c.got >= c.need) { this.ask("Доска подрядов", "Подряд выполнен", null, `${what(c)} Печать стоит, расчёт на месте.`, [{ label: "Получить плату", note: `${c.crowns} кр.`, go: () => { s.contract = null; s.contracts++; end(); this.pay(c.crowns); this.score(c.score, "Подряд"); this.xp(c.xp); this.autosave(); } }]); return; }
     if (c) { this.ask("Доска подрядов", "Подряд в работе", null, `${what(c)} Сделано: ${c.got} из ${c.need}.`, [{ label: "Продолжаю", go: end }, { label: "Отказаться от подряда", go: () => { s.contract = null; end(); this.log("Подряд снят."); } }]); return; }
     const l = s.level + s.contracts, foes = l < 3 ? ["hound", "marauder"] : l < 5 ? ["marauder", "crawler", "drone", "slug"] : ["drone", "slug", "automaton", "wraith", "guardian"], res = l < 3 ? ["ore", "herbs", "scrap"] : ["ore", "shard", "scrap", "mushroom"];
-    const make = (kind: "kill" | "collect") => ({ kind, target: pick(kind === "kill" ? foes : res), need: Math.min(6, 2 + Math.floor(l / 3)), got: 0, crowns: 16 + l * 7 + (kind === "kill" ? 8 : 0), xp: 24 + l * 12, score: 80 + l * 25 }), a = make("kill"), b = make("collect");
+    const make = (kind: "kill" | "collect") => ({ kind, target: pick(kind === "kill" ? foes : res), need: Math.min(6, 2 + Math.floor(l / 3)), got: 0, crowns: 22 + l * 9 + (kind === "kill" ? 10 : 0), xp: 24 + l * 12, score: 80 + l * 25 }), a = make("kill"), b = make("collect");
     this.ask("Доска подрядов", `Закрыто подрядов: ${s.contracts}`, null, "Среди имперских указов висят листки попроще. Платят по факту, спрашивают мало.", [a, b].map<TalkOpt>((q) => ({ label: what(q), note: `${q.crowns} кр.`, go: () => { s.contract = q; end(); sound.sfx("quest"); this.log(`Подряд взят. ${what(q)}`, "quest"); this.autosave(); } })).concat({ label: "Ничего не брать", go: end }));
   }
   /** Что показывать в трекере: текст текущей цели. */

@@ -1,6 +1,7 @@
 import { CLASS } from "../data/classes";
 import { ITEM } from "../data/items";
-import { DYES, HAIR_COLORS, RACE } from "../data/races";
+import { DYES, HAIR_COLORS, RACE, RACES } from "../data/races";
+const RACES_FALLBACK = () => RACES[0];
 import type { FactionId, Foe, GameState, Look, Slot, StatId, Stats } from "../types";
 
 export const STATS: { id: StatId; name: string; hint: string }[] = [
@@ -69,15 +70,16 @@ export const soak = (def: number) => def / (def + 24);
 
 export function foeAt(f: Foe, level: number) {
   const l = level - 1;
-  return { hp: Math.round(f.hp * (1 + l * 0.17)), dmg: f.dmg * (1 + l * 0.115), def: f.def + l * 0.7, acc: f.acc + l * 0.8, eva: f.eva + l * 0.4, xp: Math.round(f.xp * (1 + l * 0.2)), score: Math.round(f.score * (1 + l * 0.25)) };
+  return { hp: Math.round(f.hp * (1 + l * 0.15)), dmg: f.dmg * (1 + l * 0.115), def: f.def + l * 0.7, acc: f.acc + l * 0.8, eva: f.eva + l * 0.4, xp: Math.round(f.xp * (1 + l * 0.2)), score: Math.round(f.score * (1 + l * 0.25)) };
 }
 
 /** Внешность героя с учётом надетого. */
 export function heroLook(s: Pick<GameState, "raceId" | "look" | "equip">): Look {
-  const race = RACE[s.raceId] ?? RACE.human;
+  const race = RACE[s.raceId] ?? RACES_FALLBACK();
   const body = s.equip.body ? ITEM[s.equip.body] : null, head = s.equip.head ? ITEM[s.equip.head] : null;
   return {
     painter: race.painter,
+    wings: race.wings, wing: race.wing, glow: race.glow, gills: race.gills,
     skin: race.skins[s.look.skin % race.skins.length],
     hair: race.hairs[s.look.hair % race.hairs.length],
     hairColor: HAIR_COLORS[s.look.hairColor % HAIR_COLORS.length],

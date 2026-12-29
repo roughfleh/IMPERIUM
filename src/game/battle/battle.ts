@@ -389,7 +389,7 @@ export class Battle {
       const items = new Map<string, number>(); let xp = 0, crowns = 0, score = 0;
       for (const u of this.units) {
         if (!u.foe) continue;
-        const q = foeAt(u.foe, u.level); xp += q.xp; score += q.score; crowns += Math.round((u.foe.crowns[0] + Math.random() * (u.foe.crowns[1] - u.foe.crowns[0])) * (1 + u.level * 0.12));
+        const q = foeAt(u.foe, u.level); xp += q.xp; score += q.score; crowns += Math.round((u.foe.crowns[0] + Math.random() * (u.foe.crowns[1] - u.foe.crowns[0])) * (1.5 + u.level * 0.14));
         for (const [id, chance, max] of u.foe.loot) if (Math.random() < chance) items.set(id, (items.get(id) ?? 0) + 1 + Math.floor(Math.random() * max));
       }
       const flawless = !this.hurt, quick = this.round <= 3;

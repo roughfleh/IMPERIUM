@@ -4,5 +4,6 @@ out/
 .env
 *.log
 .tsbuildinfo
+tsconfig.tsbuildinfo
 .DS_Store
 .shots/

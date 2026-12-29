@@ -11,7 +11,7 @@ export const FRAMES = 5;
 
 enum R {
   None, Skin, SkinSh, Ear, Hand, Hair, Cloth, Arm, Shirt, ShirtArm, Leather, Metal, MetalArm, Brass,
-  Pants, PantsB, Boot, BootB, Bone, Dark, White, Pupil, Amber, Red, Scarf, Gem, Hat, HatBrim, Bronze, BronzeArm, Teal,
+  Pants, PantsB, Boot, BootB, Bone, Dark, White, Pupil, Amber, Red, Scarf, Gem, Hat, HatBrim, Bronze, BronzeArm, Teal, Wing,
 }
 
 const hexRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -37,7 +37,7 @@ function palette(k: Look): Record<number, Ramp> {
     [R.Pants]: pants, [R.PantsB]: darker(pants), [R.Boot]: boot, [R.BootB]: darker(boot), [R.Bone]: ["#8d7f66", "#d8cba6", "#fbf2cf"],
     [R.Dark]: flat("#17121f"), [R.White]: flat("#f4ead0"), [R.Pupil]: flat("#120d18"), [R.Amber]: flat("#ffb52e"), [R.Red]: flat("#c2352f"),
     [R.Scarf]: ramp(safe(k.scarf, "#84283a")), [R.Gem]: ["#1d6a68", "#3fb8a6", "#c4ffe9"], [R.Hat]: ramp(safe(k.headDye, "#5a4130")), [R.HatBrim]: ramp(mix(safe(k.headDye, "#5a4130"), "#0c0814", 0.18)),
-    [R.Bronze]: ["#23504f", "#4d8b80", "#9fd3b4"], [R.BronzeArm]: ["#23504f", "#4d8b80", "#9fd3b4"], [R.Teal]: flat("#7dffe0"),
+    [R.Bronze]: ["#23504f", "#4d8b80", "#9fd3b4"], [R.BronzeArm]: ["#23504f", "#4d8b80", "#9fd3b4"], [R.Teal]: flat("#7dffe0"), [R.Wing]: ramp(safe(k.wing, "#4b2f63"), 0.5, 0.2),
   };
 }
 
@@ -241,6 +241,33 @@ function gear(g: Grid, k: Look, dir: 0 | 1 | 3, y: number) {
   }
 }
 
+/* ---------- особенности рас ---------- */
+/** Перепонки: за спиной и по бокам. Рисуются поверх спины, поэтому видны даже при шаге. */
+function wings(g: Grid, dir: 0 | 1 | 3, oy: number) {
+  const y = 12 + oy;
+  if (dir === 1) { g.map(0, y, ["...####", "..#####", ".#######", "#########", "#######.", "#####...", "##......"], R.Wing); return; }
+  if (dir === 3) {
+    g.map(0, y, ["...######", "..#######", ".########", "##########", "#########.", "#######...", "####....", "##......"], R.Wing);
+    g.map(16, y, ["######...", "#######..", "########.", "##########", ".#########", "...#######", "....####", "......##"], R.Wing);
+    return;
+  }
+  g.map(1, y + 4, ["##", "###", "##"], R.Wing); g.map(21, y + 4, ["##", "###", "##"], R.Wing);
+}
+/** Светящиеся трещины на коже. */
+function runes(g: Grid, dir: 0 | 1 | 3, oy: number) {
+  const y = 18 + oy;
+  if (dir === 1) { g.p(10, y, R.Amber); g.p(11, y + 3, R.Amber); g.p(10, y + 6, R.Amber); return; }
+  if (dir === 3) { g.p(9, y + 1, R.Amber); g.p(14, y + 3, R.Amber); g.p(10, y + 6, R.Amber); return; }
+  g.p(9, y, R.Amber); g.p(9, y + 3, R.Amber); g.p(14, y + 1, R.Amber); g.p(12, y + 5, R.Amber); g.p(15, y + 6, R.Amber);
+}
+/** Жабры на шее. */
+function gills(g: Grid, dir: 0 | 1 | 3, oy: number) {
+  const y = 15 + oy;
+  if (dir === 1) { g.p(10, y, R.Teal); g.p(10, y + 1, R.Teal); return; }
+  if (dir === 3) { g.p(8, y, R.Teal); g.p(15, y, R.Teal); return; }
+  g.p(7, y, R.Teal); g.p(7, y + 1, R.Teal); g.p(16, y, R.Teal); g.p(16, y + 1, R.Teal);
+}
+
 /* ---------- раскраска ---------- */
 const OUTLINE = "#0e0a15";
 const FLAT = new Set<number>([R.SkinSh, R.Dark, R.White, R.Pupil, R.Amber, R.Red, R.Teal]);
@@ -281,6 +308,9 @@ export function sheet(look: Look): HTMLCanvasElement {
   for (const dir of [0, 1, 2, 3] as Dir[]) for (let f = 0; f < FRAMES; f++) {
     const g = new Grid(), view = (dir === 2 ? 1 : dir) as 0 | 1 | 3, bob = f === 1 || f === 3 || f === 4 ? 1 : 0;
     legs(g, look, view === 1, f); torso(g, look, view, f, bob + low); head(g, look, view, bob + low);
+    if (look.wings) wings(g, view, bob + low);
+    if (look.glow) runes(g, view, bob + low);
+    if (look.gills) gills(g, view, bob + low);
     render(ctx, f * CW, dir * CH, g, pal, dir === 2);
   }
   if (sheets.size > 90) sheets.clear();
