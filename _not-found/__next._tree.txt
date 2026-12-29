@@ -1,0 +1,6 @@
+:HL["/IMPERIUM/_next/static/chunks/41n0m-tld5_0h.css","style"]
+:HL["/IMPERIUM/fonts/unscii-16.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["/IMPERIUM/art/title.png","image"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"sd01iuzUCZ2xhynfMbW5j","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
