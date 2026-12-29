@@ -94,7 +94,9 @@ function overlay(ctx: CanvasRenderingContext2D, g: Game, k: number, cx: number, 
     if (a.sayT > 0) { bubble(ctx, a.say, x, top, F, vw); continue; }
     const sign = a.def ? g.questSign(a.def.id) : null;
     if (sign) { text(ctx, sign, x, top + bob, sign === "!" ? "#ffe08a" : "#7dffe0", 16); if (near) text(ctx, a.def!.name, x, top - 13 + bob, "#e6d3a7", F); }
-    else if (near && a.guest) text(ctx, `${a.guest.name} · ${a.guest.level}`, x, top, "#9fc8ff", F); else if (near && a.def) text(ctx, a.def.name, x, top, "#e6d3a7", F);
+    // имя показываем только тому, с кем можно заговорить: ходящие жители не перекрывают экран надписями
+    else if (near && a.guest && g.target?.kind === "npc" && g.target.a === a) text(ctx, `${a.guest.name} · ${a.guest.level}`, x, top, "#9fc8ff", F);
+    else if (near && a.def && g.target?.kind === "npc" && g.target.a === a) text(ctx, a.def.name, x, top, "#e6d3a7", F);
   }
   // названия зданий рядом с героем
   for (const p of g.map.props) if (p.door && Math.abs(p.x - hero.x) < 60 && hero.y > p.y - 10 && hero.y < p.y + 46) text(ctx, p.label ?? "", p.x - cx, p.y - cy - 44, "#f6ecc9", F);
